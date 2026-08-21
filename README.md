@@ -1,8 +1,16 @@
 # Zentara — Dokumentasi Arsitektur
 
-**Satu sistem, ratusan service, satu jalur uang.**
+Platform microservice Go untuk super-app multi-domain. Tiap domain fungsional — spiritual, keluarga, mobilitas, dagang, pendidikan, kepemimpinan — berdiri sebagai *bounded context*: punya service sendiri, database sendiri, dan tidak ada join lintas service.
 
-Zentara adalah super-app "sistem operasi kehidupan" — pilar-pilar hidup (spiritual, keluarga, mobilitas, dagang, pendidikan, kepemimpinan) berjalan sebagai microservice Go yang berbicara lewat gRPC, disatukan satu API gateway ber-shard, dan dikoordinasi satu mesin saga bernama `lino-workflow`.
+Sistemnya bertumpu pada tiga titik temu:
+
+- **API gateway ber-shard** — satu shard per domain, menerjemahkan REST di tepi menjadi gRPC ke dalam. Autentikasi, tracing, dan rate limit dikerjakan di rantai interceptor, bukan diulang di tiap handler.
+- **Event bus** — perubahan state dan event-nya ditulis dalam satu transaksi lewat tabel outbox; relay yang menerbitkan ke Redis Streams / NATS setelahnya, sehingga event tak pernah hilang saat proses mati antara commit dan publish.
+- **`lino-workflow`** — mesin saga untuk transaksi lintas service. State instance disimpan di database, bukan di request: langkah bisa parkir di `WAITING` menunggu kejadian luar, dilanjutkan proses lain setelah restart, dan dikompensasi terbalik saat gagal.
+
+Komunikasi antar service memakai gRPC di atas HTTP/2 dengan kontrak protobuf. Persistensinya poliglot dan dipilih per beban kerja — PostgreSQL untuk inti transaksional, MySQL untuk baris saldo yang di-update di tempat, ScyllaDB untuk linimasa, ClickHouse untuk audit dan risk, Redis dipecah per jenis beban, OpenSearch untuk pencarian, MinIO untuk objek.
+
+Jalur uang dijaga terpisah: dana ditahan sebelum berpindah, kunci idempotensi diturunkan deterministik dari transaksinya, dan escrow disegel lalu dibagi di dalam satu transaksi settlement — bukan dilepas lalu ditarik ulang.
 
 Repositori ini menyimpan dokumentasi arsitekturnya.
 
